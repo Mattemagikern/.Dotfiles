@@ -1,8 +1,14 @@
 [user]
-        email = Mansgariusson@gmail.com
+        email = mansgariusson@gmail.com
         name = Måns Ansgariusson
 [push]
-        default = simple
+	default = simple
+
+[core]
+	page = nvim -R
+
+[init]
+	defaultBranch = master
 
 [color]
         diff = auto
@@ -13,30 +19,42 @@
         pager = true
 
 [color "status"]
-        branch = cyan bold
-        added = blue bold 
-        changed = White bold
-        untracked = red bold
+	header = normal
+	added = Green bold
+	changed = White bold
+	untracked = Red bold
+	branch = blue bold
+	nobranch = magenta bold
 
 [color "branch"]
-        remote = yellow
+	current = cyan bold
+	local = normal
+	remote = yellow bold
+	upstream = blue bold
+
+[color "diff"]
+	meta = 242
+	frag = yellow bold
+	old = 242
+	new = Green bold
+	commit = yellow bold
+	whitespace = yellow reverse
+	context = normal
+
+[color "decorate"]
+	HEAD = blue bold
+	branch = cyan bold
+	remoteBranch = yellow bold
+	tag = magenta bold
+
+[status]
+	showStagingState = true
+
 
 [alias]
-        tree = log --oneline --decorate --all --graph
-        amm = commit --amend
-[color "diff-highlight"]
-        oldNormal = red bold
-        oldHighlight = red bold 52
-        newNormal = green bold
-        newHighlight = green bold 22
-[color "diff"]
-        meta = yellow
-        frag = magenta bold
-        commit = yellow bold
-        old = red bold
-        new = green bold
-        whitespace = red reverse
-[core]
-        page = nvim -R
-[init]
-	defaultBranch = master
+	s = status -sb
+	tree = log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%Creset - %C(bold green)(%ar)%Creset %C(white)%s%Creset %C(dim white)- %an%Creset%C(bold yellow)%d%Creset' --all
+    	lg = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit
+    	amm = commit --amend
+    	fix = "!f() { git rebase -i $(git merge-base HEAD ${1:-origin/main}); }; f"
+	commits = "!f() { git log --stat --oneline --no-merges $(git merge-base HEAD ${1:-origin/main})..HEAD; }; f"
