@@ -9,24 +9,24 @@ open(){
 
 alias ls='ls --color=auto'
 alias la='ls -a'
-alias please='sudo $(fc -ln -1)'
-
-alias gs='north status'
-alias gd='git diff'
-alias switch='git checkout'
 
 alias grep='grep --color=auto'
-alias vi=run_nvim 
+alias vi=run_nvim
 alias vim="nvim"
+
+alias tnew="tmux new-session -A -s"
+alias tat="tmux attach-session -t"
+alias tls="tmux ls"
+alias till="tmux kill-session -t"
 
 alias cfg='/usr/bin/git --git-dir=$HOME/.cfg/ --work-tree=$HOME'
 
 run_nvim (){
 	if [ -d $1 ]; then
-		nvim "$@" -c term  -c "Explore $1"
-	else 
+		nvim "$@" -c term
+	else
 		nvim "$@" -c term  -c "buffer $1"
-	fi 
+	fi
 }
 
 chroot (){
@@ -42,11 +42,11 @@ lightup (){
         reset='\e[0m'
         res=""
         indx=0
-        for i in "$@"; do 
+        for i in "$@"; do
             color=$(printf %s%s%s '\e[' ${arr[indx % ${#arr[@]}]} 'm')
                 res=$res"sed 's/$i/$(printf $color)$i$(printf $reset)/g' | "
                 ((indx++))
-                done 
+                done
                 eval $res less -r
 }
 
@@ -59,3 +59,11 @@ battery(){
 }
 
 cd() { builtin cd "$@" && ls ; }
+
+keyboard_svdvorak() {
+	setxkbmap se svdvorak -option ctrl:nocaps
+}
+
+keyboard_normal() {
+	setxkbmap se
+}
