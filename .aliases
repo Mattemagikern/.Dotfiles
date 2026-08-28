@@ -21,11 +21,11 @@ alias till="tmux kill-session -t"
 
 alias cfg='/usr/bin/git --git-dir=$HOME/.cfg/ --work-tree=$HOME'
 
-run_nvim (){
-	if [ -d $1 ]; then
-		nvim "$@" -c term
+run_nvim () {
+	if [ -d "$1" ]; then
+		nvim -c term "$1"
 	else
-		nvim "$@" -c term  -c "buffer $1"
+		nvim "$@"
 	fi
 }
 
@@ -65,5 +65,5 @@ keyboard_svdvorak() {
 }
 
 keyboard_normal() {
-	setxkbmap se
+	setxkbmap -layout se -variant nodeadkeys
 }
