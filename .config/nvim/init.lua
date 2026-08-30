@@ -256,4 +256,15 @@ vim.keymap.set("t", "<C-d>", function()
 	end)
 end, { desc = "Cleanly exit terminal on Ctrl-D" })
 
+-- Replace :wq globally so it saves and closes the buffer without exiting Neovim
+vim.keymap.set("ca", "wq", function()
+  -- If you are inside the terminal buffer, do nothing
+  if vim.bo.buftype == "terminal" then
+    vim.notify("Use :q or Ctrl-d to close the terminal", vim.log.levels.WARN)
+    return ""
+  end
+  -- For normal files: write file, then delete buffer (keeps window & terminal alive)
+  return "w | bd"
+end, { expr = true })
+
 vim.opt.timeoutlen = 300
