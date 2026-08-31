@@ -11,7 +11,8 @@ set $ws9 "9"
 set $ws10 "10"
 
 input type:keyboard {
-    xkb_layout se
+    xkb_layout "se"
+    xkb_variant "nodeadkeys"
 }
 
 floating_modifier $mod normal

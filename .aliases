@@ -7,6 +7,10 @@ open(){
     xdg-open $@ > /dev/null &
 }
 
+reload_tmux() {
+	tmux source-file ~/.config/tmux/tmux.conf
+}
+
 alias ls='ls --color=auto'
 alias la='ls -a'
 

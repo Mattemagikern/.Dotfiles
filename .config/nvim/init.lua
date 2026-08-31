@@ -73,27 +73,60 @@ lazy.setup({
 		end
 	},
 	{ 'nvim-tree/nvim-web-devicons' },
-	{
-		'pwntester/octo.nvim',
-		dependencies = {
-			'nvim-lua/plenary.nvim',
-			'ibhagwan/fzf-lua',
-			'nvim-tree/nvim-tree.lua',
-		},
-		config = function()
-			require('octo').setup({
-				picker = 'fzf-lua',
-				use_local_fs = true,
-				mappings = {
-					review_diff = {
-						select_next_entry = { lhs = '<C-n>', desc = 'next changed file' },
-						select_prev_entry = { lhs = '<C-p>', desc = 'prev changed file' },
-					},
-					file_panel = {
-						select_next_entry = { lhs = '<C-n>', desc = 'next changed file' },
-						select_prev_entry = { lhs = '<C-p>', desc = 'prev changed file' },
-					},
+	{'pwntester/octo.nvim',
+	dependencies = {
+		'nvim-lua/plenary.nvim',
+		'ibhagwan/fzf-lua',
+		'nvim-tree/nvim-tree.lua',
+	},
+	config = function()
+		require('octo').setup({
+			picker = 'fzf-lua',
+			use_local_fs = true,
+			default_to_projects_v2 = false,
+			mappings = {
+				issue = {
+					close_issue = { lhs = "<leader>ic", desc = "close issue" },
+					reopen_issue = { lhs = "<leader>io", desc = "reopen issue" },
+					add_comment = { lhs = "<leader>ca", desc = "add comment" },
+					delete_comment = { lhs = "<leader>cd", desc = "delete comment" },
 				},
+				pull_request = {
+					checkout_pr = { lhs = "<leader>pc", desc = "checkout PR" },
+					merge_pr = { lhs = "<leader>pm", desc = "merge PR" },
+					squash_and_merge_pr = { lhs = "<leader>psm", desc = "squash and merge PR" },
+					close_issue = { lhs = "<leader>px", desc = "close PR" },
+					reopen_issue = { lhs = "<leader>po", desc = "reopen PR" },
+					list_commits = { lhs = "<leader>pC", desc = "list PR commits" },
+					list_changed_files = { lhs = "<leader>pf", desc = "list PR changed files" },
+					show_pr_diff = { lhs = "<leader>pd", desc = "show PR diff" },
+					add_comment = { lhs = "<leader>ca", desc = "add comment" },
+					delete_comment = { lhs = "<leader>cd", desc = "delete comment" },
+					review_start = { lhs = "<leader>vs", desc = "start review" },
+					review_resume = { lhs = "<leader>vr", desc = "resume review" },
+				},
+				review_thread = {
+					add_comment = { lhs = "<leader>ca", desc = "add comment" },
+					add_suggestion = { lhs = "<leader>sa", desc = "add suggestion" },
+					delete_comment = { lhs = "<leader>dc", desc = "delete comment" },
+				},
+				submit_win = {
+					approve_review = { lhs = "<C-a>", desc = "approve review" },
+					comment_review = { lhs = "<C-m>", desc = "comment review" },
+					request_changes = { lhs = "<C-r>", desc = "request changes" },
+				},
+				review_diff = {
+					add_review_comment = { lhs = "<leader>ca", desc = "add review comment on line" },
+					add_review_suggestion = { lhs = "<leader>sa", desc = "add suggestion on line" },
+					close_review_tab = { lhs = "<leader>vq", desc = "close review diff" },
+					select_next_entry = { lhs = '<C-n>', desc = 'next changed file' },
+					select_prev_entry = { lhs = '<C-p>', desc = 'prev changed file' },
+				},
+				file_panel = {
+					select_next_entry = { lhs = '<C-n>', desc = 'next changed file' },
+					select_prev_entry = { lhs = '<C-p>', desc = 'prev changed file' },
+				},
+			}
 			})
 		end,
 	}
@@ -117,28 +150,23 @@ vim.keymap.set('n', 'db', ':bd<CR>', {})
 vim.keymap.set('n', 'e<space>', ':e ', {})
 vim.keymap.set('n', 'Y', 'y$', {})
 vim.keymap.set('n', 'D', 'd$', {})
-vim.keymap.set('n', '<C-a>', ':buffer term<TAB><CR>', {})
-vim.keymap.set('t', '<C-a>', '<C-\\><C-N>', {})
+vim.keymap.set('n', '<leader>t', ':buffer term<TAB><CR>', {})
 vim.keymap.set('i', 'hh', '<ESC>', {})
+vim.keymap.set('t', 'hh', '<C-\\><C-n>', {})
+vim.keymap.set('n', '<C-a>', '^', {})
+vim.keymap.set('n', '<C-e>', '$', {})
 
 -- Keymaps: Using fzf-lua for all searches
-vim.keymap.set('n', '<C-f>',      fzf.files,      { desc = "FZF Find Files" })
+--vim.keymap.set('n', '<C-f>',      fzf.files,      { desc = "FZF Find Files" })
 vim.keymap.set('n', '<leader>ff', fzf.files,      { desc = "FZF Find Files" })
 vim.keymap.set('n', '<C-b>',      fzf.buffers,    { desc = "FZF Buffers" })
 vim.keymap.set('n', '/',          fzf.blines,     { desc = "FZF Current Buffer Lines" })
 vim.keymap.set('n', '<leader>fg', fzf.live_grep,  { desc = "FZF Live Grep" })
 vim.keymap.set('n', '<leader>fh', fzf.help_tags,  { desc = "FZF Help Tags" })
 
--- Git & Octo keymaps
-vim.keymap.set('n', '<leader>gd', ':Gdiff<CR>', {})
-vim.keymap.set('n', '<leader>n', ':tag<CR>', { noremap = true, silent = true })
-vim.keymap.set('n', 'gt', '<C-]>', { noremap = true, desc = "Go to tag" })
-
-vim.keymap.set('n', '<leader>pl', ':Octo pr list<CR>', {})
-vim.keymap.set('n', '<leader>pv', ':Octo search is:pr is:open review-requested:@me<CR>', {})
-vim.keymap.set('n', '<leader>pr', ':Octo review start<CR>', {})
-vim.keymap.set('n', '<leader>ps', ':Octo review submit<CR>', {})
-vim.keymap.set('n', '<leader>pc', ':Octo pr checkout<CR>', {})
+-- Global Octo shortcuts
+vim.keymap.set('n', '<leader>pl', ':Octo pr list<CR>', { desc = "List PRs" })
+vim.keymap.set('n', '<leader>pv', ':Octo search is:pr is:open review-requested:@me<CR>', { desc = "Review Requests" })
 
 vim.keymap.set('n', 'ciwp', 'ciw<C-R>0<ESC>b', {})
 vim.keymap.set('n', 'cw', 'ciw', {})
@@ -168,6 +196,8 @@ vim.opt.tags          = './tags,tags'
 vim.opt.termguicolors = true
 vim.cmd.colorscheme('monokai-pro')
 vim.opt.clipboard = "unnamedplus"
+vim.opt.laststatus = 0  -- Set to 0 to remove completely, or 3 for a single global line
+vim.opt.cmdheight  = 0  -- Hide the command line when not in use, set to 1 to show it always
 
 vim.g.copilot_filetypes = {
 	gitcommit = true,
@@ -190,9 +220,29 @@ vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
 	end,
 })
 
--- Terminal pwd resolution function
+-- Global tracking for terminal PWD resolution
+local last_term_buf = nil
+
+-- Keep track of the most recently accessed terminal buffer
+vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter" }, {
+	desc = "Track last active terminal buffer",
+	callback = function(ev)
+		if vim.bo[ev.buf].buftype == "terminal" then
+			last_term_buf = ev.buf
+		end
+	end,
+})
+
+-- Terminal pwd resolution function (checks active buffer first, then last active terminal)
 local function get_terminal_pwd()
-	local job_id = vim.b.terminal_job_id
+	-- 1. If current buffer is terminal, use it; otherwise use the last known terminal buffer
+	local target_buf = (vim.bo.buftype == "terminal") and vim.api.nvim_get_current_buf() or last_term_buf
+	if not target_buf or not vim.api.nvim_buf_is_valid(target_buf) then
+		return vim.fn.getcwd()
+	end
+
+	-- 2. Fetch the job_id specifically from target_buf
+	local job_id = vim.b[target_buf].terminal_job_id
 	if not job_id then return vim.fn.getcwd() end
 
 	local pid = vim.fn.jobpid(job_id)
@@ -200,7 +250,7 @@ local function get_terminal_pwd()
 
 	local path = nil
 	if vim.fn.has("linux") == 1 then
-		path = vim.loop.fs_realpath("/proc/" .. pid .. "/cwd")
+		path = vim.uv.fs_realpath("/proc/" .. pid .. "/cwd")
 	elseif vim.fn.has("mac") == 1 then
 		local handle = io.popen("lsof -a -p " .. pid .. " -d cwd -n -Fn 2>/dev/null")
 		if handle then
@@ -214,7 +264,7 @@ local function get_terminal_pwd()
 end
 
 -- Terminal Mode: Search files in current terminal directory using fzf-lua
-vim.keymap.set("t", '<C-f>', function()
+vim.keymap.set({"n", "t"}, '<C-f>', function()
 	fzf.files({
 		cwd = get_terminal_pwd(),
 	})
