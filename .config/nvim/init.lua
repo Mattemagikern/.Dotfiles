@@ -233,22 +233,33 @@ vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter" }, {
 	end,
 })
 
--- Terminal pwd resolution function (checks active buffer first, then last active terminal)
-local function get_terminal_pwd()
-	-- 1. If current buffer is terminal, use it; otherwise use the last known terminal buffer
-	local target_buf = (vim.bo.buftype == "terminal") and vim.api.nvim_get_current_buf() or last_term_buf
-	if not target_buf or not vim.api.nvim_buf_is_valid(target_buf) then
-		return vim.fn.getcwd()
+local function pick_terminal_buf()
+	if last_term_buf
+		and vim.api.nvim_buf_is_valid(last_term_buf)
+		and vim.bo[last_term_buf].buftype == "terminal" then
+		return last_term_buf
 	end
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "terminal" then
+			return buf
+		end
+	end
+	return nil
+end
 
-	-- 2. Fetch the job_id specifically from target_buf
+local function get_terminal_pwd()
+	local target_buf = (vim.bo.buftype == "terminal")
+		and vim.api.nvim_get_current_buf()
+		or pick_terminal_buf()
+	if not target_buf then return vim.fn.getcwd() end
+
 	local job_id = vim.b[target_buf].terminal_job_id
 	if not job_id then return vim.fn.getcwd() end
 
-	local pid = vim.fn.jobpid(job_id)
-	if not pid then return vim.fn.getcwd() end
+	local ok, pid = pcall(vim.fn.jobpid, job_id)
+	if not ok or not pid then return vim.fn.getcwd() end
 
-	local path = nil
+	local path
 	if vim.fn.has("linux") == 1 then
 		path = vim.uv.fs_realpath("/proc/" .. pid .. "/cwd")
 	elseif vim.fn.has("mac") == 1 then
@@ -279,42 +290,24 @@ vim.api.nvim_create_autocmd("TermOpen", {
 	end,
 })
 
--- Terminal Mode: Clean Ctrl-D exit
-vim.keymap.set("t", "<C-d>", function()
-	local job_id = vim.b.terminal_job_id
-	if job_id then
-		vim.api.nvim_chan_send(job_id, "exit\n")
-	end
-
-	vim.schedule(function()
-		local buf = vim.api.nvim_get_current_buf()
-		local wins = vim.fn.win_findbuf(buf)
-
-		for _, win in ipairs(wins) do
-			if vim.api.nvim_win_is_valid(win) then
-				if #vim.api.nvim_list_wins() == 1 then
-					vim.cmd("quit!")
-				else
-					vim.api.nvim_win_close(win, true)
-				end
-			end
-		end
-
-		if vim.api.nvim_buf_is_valid(buf) then
-			vim.cmd("silent! bwipeout! " .. buf)
-		end
-	end)
-end, { desc = "Cleanly exit terminal on Ctrl-D" })
-
--- Replace :wq globally so it saves and closes the buffer without exiting Neovim
-vim.keymap.set("ca", "wq", function()
-  -- If you are inside the terminal buffer, do nothing
-  if vim.bo.buftype == "terminal" then
-    vim.notify("Use :q or Ctrl-d to close the terminal", vim.log.levels.WARN)
-    return ""
+local function any_terminal_open()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "terminal" then
+      return true
+    end
   end
-  -- For normal files: write file, then delete buffer (keeps window & terminal alive)
-  return "w | bd"
-end, { expr = true })
+  return false
+end
+
+local function wq_abbrev(lhs, term_rhs, normal_rhs)
+  vim.keymap.set("ca", lhs, function()
+    if vim.fn.getcmdtype() ~= ":" then return lhs end
+    if vim.fn.getcmdline() ~= lhs then return lhs end
+    return any_terminal_open() and term_rhs or normal_rhs
+  end, { expr = true })
+end
+
+wq_abbrev("wq",  "bd",  "wq")
+wq_abbrev("wq!", "bd!", "wq!")
 
 vim.opt.timeoutlen = 300
