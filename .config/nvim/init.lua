@@ -49,20 +49,20 @@ lazy.setup({
 		end,
 	},
 	{ 'github/copilot.vim' },
-	{ 'folke/tokyonight.nvim', lazy = false, priority = 1000, opts = {} },
+	{ 'folke/tokyonight.nvim', lazy = true, opts = {} },
 	{ 'Junegunn/vim-easy-align' },
 	{
 		"nvim-treesitter/nvim-treesitter",
 		branch = "master",
 		dependencies = { 'nvim-lua/plenary.nvim' },
 		build = ":TSUpdate",
-		prefer_git = true,
 		ignore_install = { "tree-sitter-ipkg" },
 		config = function()
+			require("nvim-treesitter.install").prefer_git = false
 			local configs = require("nvim-treesitter.configs")
 
 			configs.setup({
-				sync_install = true,
+				sync_install = false,
 				auto_install = true,
 				highlight = {
 					enable = true,
@@ -132,8 +132,6 @@ lazy.setup({
 	}
 })
 
-require("nvim-treesitter.install").prefer_git = false
-
 local fzf = require('fzf-lua')
 
 local function tune_diff_hl()
@@ -145,12 +143,173 @@ end
 vim.api.nvim_create_autocmd('ColorScheme', { pattern = '*', callback = tune_diff_hl })
 tune_diff_hl()
 
+local last_term_buf = nil
+
+vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter" }, {
+	desc = "Track last active terminal buffer",
+	callback = function(ev)
+		if vim.bo[ev.buf].buftype == "terminal" then
+			last_term_buf = ev.buf
+		end
+	end,
+})
+
+local function pick_terminal_buf()
+	if last_term_buf
+		and vim.api.nvim_buf_is_valid(last_term_buf)
+		and vim.bo[last_term_buf].buftype == "terminal" then
+		return last_term_buf
+	end
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "terminal" then
+			return buf
+		end
+	end
+	return nil
+end
+
+local function close_file_keep_term(opts)
+	opts = opts or {}
+	local cur_buf = vim.api.nvim_get_current_buf()
+	local term_buf = pick_terminal_buf()
+	local wins = vim.api.nvim_tabpage_list_wins(0)
+
+	if vim.bo[cur_buf].buftype == "terminal" or not term_buf or #wins > 1 or vim.wo.winfixbuf then
+		local cmd = (opts.write and "wq" or "q") .. (opts.force and "!" or "")
+		vim.cmd(cmd)
+		return
+	end
+
+	if opts.write and vim.bo[cur_buf].modifiable and vim.bo[cur_buf].buftype == "" then
+		vim.cmd(opts.force and "write!" or "write")
+	elseif vim.bo[cur_buf].modified and not opts.force then
+		vim.notify("E37: No write since last change (add ! to override)", vim.log.levels.ERROR)
+		return
+	end
+
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if buf ~= cur_buf and buf ~= term_buf and vim.api.nvim_buf_is_valid(buf) then
+			local name = vim.api.nvim_buf_get_name(buf)
+			if name ~= "" and vim.fn.isdirectory(name) == 1 then
+				pcall(vim.api.nvim_buf_delete, buf, { force = true })
+			end
+		end
+	end
+
+	vim.wo.winfixbuf = false
+	vim.api.nvim_set_current_buf(term_buf)
+	vim.api.nvim_buf_delete(cur_buf, { force = opts.force })
+end
+
+local function term_window(buf)
+	for _, win in ipairs(vim.api.nvim_list_wins()) do
+		if vim.api.nvim_win_get_config(win).relative == ""
+			and vim.api.nvim_win_get_buf(win) == buf then
+			return win
+		end
+	end
+end
+
+local function close_all_keep_term(opts)
+	opts = opts or {}
+	local term_buf = pick_terminal_buf()
+	if not term_buf then
+		vim.cmd((opts.write and "wq" or "q") .. (opts.force and "!" or ""))
+		return
+	end
+
+	local function writable(buf)
+		return vim.api.nvim_buf_is_loaded(buf)
+			and (vim.bo[buf].buftype == "" or vim.bo[buf].buftype == "acwrite")
+	end
+
+	if opts.write then
+		for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+			if buf ~= term_buf and writable(buf) and vim.bo[buf].modified then
+				local ok, err = pcall(vim.api.nvim_buf_call, buf, function()
+					vim.cmd(opts.force and "write!" or "write")
+				end)
+				if not ok then
+					vim.notify(err, vim.log.levels.ERROR)
+					return
+				end
+			end
+		end
+	end
+
+	if not opts.force then
+		for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+			if buf ~= term_buf and writable(buf) and vim.bo[buf].modified then
+				local name = vim.api.nvim_buf_get_name(buf)
+				vim.notify(
+					"E37: No write since last change ("
+						.. (name ~= "" and vim.fn.fnamemodify(name, ":~:.") or "unnamed buffer")
+						.. ", add ! to override)",
+					vim.log.levels.ERROR
+				)
+				return
+			end
+		end
+	end
+
+	local win = term_window(term_buf)
+	if win then
+		vim.api.nvim_set_current_win(win)
+	else
+		win = vim.api.nvim_get_current_win()
+		vim.wo[win].winfixbuf = false
+		vim.api.nvim_win_set_buf(win, term_buf)
+	end
+
+	for _, w in ipairs(vim.api.nvim_list_wins()) do
+		if w ~= win then
+			pcall(vim.api.nvim_win_close, w, true)
+		end
+	end
+
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		if buf ~= term_buf and vim.api.nvim_buf_is_valid(buf) then
+			pcall(vim.api.nvim_buf_delete, buf, {
+				force = opts.force or opts.write or not writable(buf),
+			})
+		end
+	end
+end
+
+vim.api.nvim_create_user_command("CloseFileKeepTerm", function(args)
+	close_file_keep_term({ force = args.bang })
+end, { bang = true })
+
+vim.api.nvim_create_user_command("WriteCloseFileKeepTerm", function(args)
+	close_file_keep_term({ write = true, force = args.bang })
+end, { bang = true })
+
+vim.api.nvim_create_user_command("CloseAllKeepTerm", function(args)
+	close_all_keep_term({ force = args.bang })
+end, { bang = true })
+
+vim.api.nvim_create_user_command("WriteCloseAllKeepTerm", function(args)
+	close_all_keep_term({ write = true, force = args.bang })
+end, { bang = true })
+
+vim.api.nvim_create_user_command("Tq", function()
+	vim.cmd("qa!")
+end, { bang = true })
+
 -- General keymaps
-vim.keymap.set('n', 'db', ':bd<CR>', {})
+vim.keymap.set('n', 'db', function() close_file_keep_term() end, {})
+vim.keymap.set('n', 'ZZ', function() close_all_keep_term({ write = true }) end, { desc = "Write all and close all, keep terminal" })
+vim.keymap.set('n', 'ZQ', function() close_all_keep_term({ force = true }) end, { desc = "Close all without saving, keep terminal" })
 vim.keymap.set('n', 'e<space>', ':e ', {})
 vim.keymap.set('n', 'Y', 'y$', {})
 vim.keymap.set('n', 'D', 'd$', {})
-vim.keymap.set('n', '<leader>t', ':buffer term<TAB><CR>', {})
+vim.keymap.set('n', '<leader>t', function()
+	local term_buf = pick_terminal_buf()
+	if term_buf then
+		vim.wo.winfixbuf = false
+		vim.api.nvim_set_current_buf(term_buf)
+	end
+end, {})
 vim.keymap.set('i', 'hh', '<ESC>', {})
 vim.keymap.set('t', 'hh', '<C-\\><C-n>', {})
 vim.keymap.set('n', '<C-a>', '^', {})
@@ -207,9 +366,12 @@ vim.g.copilot_filetypes = {
 vim.api.nvim_create_autocmd({ "BufWritePre" }, {
 	pattern = { "*" },
 	callback = function(ev)
-		local save_cursor = vim.fn.getpos(".")
-		vim.cmd([[%s/\s\+$//e]])
-		vim.fn.setpos(".", save_cursor)
+		if not vim.bo[ev.buf].modifiable or vim.bo[ev.buf].buftype ~= "" then
+			return
+		end
+		local view = vim.fn.winsaveview()
+		vim.cmd([[keeppatterns %s/\s\+$//e]])
+		vim.fn.winrestview(view)
 	end,
 })
 
@@ -219,33 +381,6 @@ vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
 		vim.bo.filetype = "groovy"
 	end,
 })
-
--- Global tracking for terminal PWD resolution
-local last_term_buf = nil
-
--- Keep track of the most recently accessed terminal buffer
-vim.api.nvim_create_autocmd({ "TermOpen", "BufEnter" }, {
-	desc = "Track last active terminal buffer",
-	callback = function(ev)
-		if vim.bo[ev.buf].buftype == "terminal" then
-			last_term_buf = ev.buf
-		end
-	end,
-})
-
-local function pick_terminal_buf()
-	if last_term_buf
-		and vim.api.nvim_buf_is_valid(last_term_buf)
-		and vim.bo[last_term_buf].buftype == "terminal" then
-		return last_term_buf
-	end
-	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-		if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "terminal" then
-			return buf
-		end
-	end
-	return nil
-end
 
 local function get_terminal_pwd()
 	local target_buf = (vim.bo.buftype == "terminal")
@@ -285,29 +420,33 @@ vim.api.nvim_create_autocmd("TermOpen", {
 	desc = "Enter insert mode only in terminal buffers",
 	callback = function(ev)
 		if vim.bo[ev.buf].buftype == "terminal" then
+			for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+				if buf ~= ev.buf and vim.api.nvim_buf_is_valid(buf) then
+					local name = vim.api.nvim_buf_get_name(buf)
+					if name ~= "" and vim.fn.isdirectory(name) == 1 then
+						pcall(vim.api.nvim_buf_delete, buf, { force = true })
+					end
+				end
+			end
 			vim.cmd("startinsert")
 		end
 	end,
 })
 
-local function any_terminal_open()
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "terminal" then
-      return true
-    end
-  end
-  return false
+local function cmd_abbrev(lhs, rhs)
+	vim.keymap.set("ca", lhs, function()
+		if vim.fn.getcmdtype() ~= ":" then return lhs end
+		if vim.fn.getcmdline() ~= lhs then return lhs end
+		return rhs
+	end, { expr = true })
 end
 
-local function wq_abbrev(lhs, term_rhs, normal_rhs)
-  vim.keymap.set("ca", lhs, function()
-    if vim.fn.getcmdtype() ~= ":" then return lhs end
-    if vim.fn.getcmdline() ~= lhs then return lhs end
-    return any_terminal_open() and term_rhs or normal_rhs
-  end, { expr = true })
-end
-
-wq_abbrev("wq",  "bd",  "wq")
-wq_abbrev("wq!", "bd!", "wq!")
+cmd_abbrev("q",   "CloseAllKeepTerm")
+cmd_abbrev("qa",  "CloseAllKeepTerm")
+cmd_abbrev("wq",  "WriteCloseAllKeepTerm")
+cmd_abbrev("wqa", "WriteCloseAllKeepTerm")
+cmd_abbrev("x",   "WriteCloseAllKeepTerm")
+cmd_abbrev("xa",  "WriteCloseAllKeepTerm")
+cmd_abbrev("tq",  "Tq")
 
 vim.opt.timeoutlen = 300
