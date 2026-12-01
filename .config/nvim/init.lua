@@ -37,7 +37,7 @@ vim.g.maplocalleader = ' '
 lazy.setup({
 	{ 'tpope/vim-fugitive' },
 	{ 'nvim-tree/nvim-tree.lua' },
-	{ 'loctvl842/monokai-pro.nvim' },
+	{ 'AlexvZyl/nordic.nvim', priority = 1000 },
 	{
 		"ibhagwan/fzf-lua",
 		dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -49,28 +49,12 @@ lazy.setup({
 		end,
 	},
 	{ 'github/copilot.vim' },
-	{ 'folke/tokyonight.nvim', lazy = true, opts = {} },
 	{ 'Junegunn/vim-easy-align' },
 	{
-		"nvim-treesitter/nvim-treesitter",
-		branch = "master",
-		dependencies = { 'nvim-lua/plenary.nvim' },
-		build = ":TSUpdate",
-		config = function()
-			require("nvim-treesitter.install").prefer_git = false
-			local configs = require("nvim-treesitter.configs")
-
-			configs.setup({
-				sync_install = false,
-				ignore_install = { "tree-sitter-ipkg" },
-				auto_install = true,
-				highlight = {
-					enable = true,
-					additional_vim_regex_highlighting = false,
-				},
-				indent = { enable = true },
-			})
-		end
+		'nvim-treesitter/nvim-treesitter',
+		branch = 'main',
+		lazy = false,
+		build = ':TSUpdate',
 	},
 	{ 'nvim-tree/nvim-web-devicons' },
 	{'pwntester/octo.nvim',
@@ -361,7 +345,8 @@ vim.keymap.set('n', '<leader>t', function()
 		vim.api.nvim_set_current_buf(term_buf)
 	end
 end, {})
-vim.keymap.set('i', '<C-Space>', '<ESC>', {})
+vim.keymap.set({ 'i', 'x', 's' }, '<C-Space>', '<Esc>', {})
+vim.keymap.set('c', '<C-Space>', '<C-c>', {})
 vim.keymap.set('t', '<C-Space>', '<C-\\><C-n>', {})
 vim.keymap.set('n', '<C-a>', '^', {})
 vim.keymap.set('n', '<C-e>', '$', {})
@@ -393,6 +378,7 @@ vim.opt.expandtab   = false
 vim.opt.undofile    = true
 vim.opt.undodir     = vim.fn.expand('~/.nvimundo/')
 vim.opt.signcolumn  = "yes:1"
+vim.opt.scrollback  = 100000
 
 vim.opt.diffopt:append({
 	'vertical',
@@ -403,7 +389,7 @@ vim.opt.diffopt:append({
 
 vim.opt.tags          = './tags;,tags;'
 vim.opt.termguicolors = true
-vim.cmd.colorscheme('monokai-pro')
+vim.cmd.colorscheme('nordic')
 vim.opt.clipboard = "unnamedplus"
 vim.opt.laststatus = 0  -- Set to 0 to remove completely, or 3 for a single global line
 vim.opt.cmdheight  = 0  -- Hide the command line when not in use, set to 1 to show it always
@@ -428,6 +414,29 @@ vim.api.nvim_create_autocmd({ "BufWritePre" }, {
 })
 
 vim.filetype.add({ pattern = { ['.*[jJ]enkinsfile.*'] = 'groovy' } })
+
+local function ts_enable(buf, lang)
+	if vim.api.nvim_buf_is_valid(buf) and pcall(vim.treesitter.start, buf, lang) then
+		vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+	end
+end
+
+vim.api.nvim_create_autocmd('FileType', {
+	callback = function(ev)
+		local lang = vim.treesitter.language.get_lang(ev.match)
+		if not lang then
+			return
+		end
+		local ts = require('nvim-treesitter')
+		if vim.tbl_contains(ts.get_installed(), lang) then
+			ts_enable(ev.buf, lang)
+		elseif vim.tbl_contains(ts.get_available(), lang) then
+			ts.install(lang):await(function()
+				vim.schedule(function() ts_enable(ev.buf, lang) end)
+			end)
+		end
+	end,
+})
 
 local function get_terminal_pwd()
 	local target_buf = (vim.bo.buftype == "terminal")
