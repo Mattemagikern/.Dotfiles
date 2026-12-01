@@ -37,7 +37,16 @@ vim.g.maplocalleader = ' '
 lazy.setup({
 	{ 'tpope/vim-fugitive' },
 	{ 'nvim-tree/nvim-tree.lua' },
-	{ 'AlexvZyl/nordic.nvim', priority = 1000 },
+	{
+		'AlexvZyl/nordic.nvim',
+		priority = 1000,
+		opts = {
+			on_highlight = function(hl, palette)
+				hl.Visual = { bg = palette.gray4, bold = true }
+				hl.VisualNOS = { bg = palette.gray4 }
+			end,
+		},
+	},
 	{
 		"ibhagwan/fzf-lua",
 		dependencies = { "nvim-tree/nvim-web-devicons" },
