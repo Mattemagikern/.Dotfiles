@@ -59,12 +59,6 @@ lazy.setup({
 	},
 	{ 'github/copilot.vim' },
 	{ 'Junegunn/vim-easy-align' },
-	{
-		'nvim-treesitter/nvim-treesitter',
-		branch = 'main',
-		lazy = false,
-		build = ':TSUpdate',
-	},
 	{ 'nvim-tree/nvim-web-devicons' },
 	{'pwntester/octo.nvim',
 	dependencies = {
@@ -424,26 +418,9 @@ vim.api.nvim_create_autocmd({ "BufWritePre" }, {
 
 vim.filetype.add({ pattern = { ['.*[jJ]enkinsfile.*'] = 'groovy' } })
 
-local function ts_enable(buf, lang)
-	if vim.api.nvim_buf_is_valid(buf) and pcall(vim.treesitter.start, buf, lang) then
-		vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-	end
-end
-
 vim.api.nvim_create_autocmd('FileType', {
 	callback = function(ev)
-		local lang = vim.treesitter.language.get_lang(ev.match)
-		if not lang then
-			return
-		end
-		local ts = require('nvim-treesitter')
-		if vim.tbl_contains(ts.get_installed(), lang) then
-			ts_enable(ev.buf, lang)
-		elseif vim.tbl_contains(ts.get_available(), lang) then
-			ts.install(lang):await(function()
-				vim.schedule(function() ts_enable(ev.buf, lang) end)
-			end)
-		end
+		pcall(vim.treesitter.start, ev.buf)
 	end,
 })
 

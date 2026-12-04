@@ -10,6 +10,8 @@ set $ws8 "8"
 set $ws9 "9"
 set $ws10 "10"
 
+include ~/.config/sway/theme.conf
+
 input type:keyboard {
     xkb_layout "se"
     xkb_variant "nodeadkeys"
@@ -19,7 +21,7 @@ floating_modifier $mod normal
 
 bindsym $mod+Return exec alacritty
 bindsym $mod+Shift+aring kill
-bindsym $mod+d exec i3-dmenu-desktop
+bindsym $mod+d exec wofi --show drun
 bindsym $mod+Shift+D exec passmenu
 
 bindsym $mod+h focus left
@@ -76,21 +78,29 @@ mode "resize" {
 }
 
 bindsym $mod+p mode "resize"
-bindsym $mod+l exec swaylock -i $HOME/Wallpapers/vulcano.png
+bindsym $mod+l exec swaylock -f
+bindsym $mod+Shift+e exec wlogout
+bindsym Print exec ~/.config/sway/scripts/screenshot.sh full
+bindsym Shift+Print exec ~/.config/sway/scripts/screenshot.sh region
+bindsym $mod+space exec dunstctl close
+bindsym $mod+Shift+space exec dunstctl close-all
 
 bar {
-    font pango:DejaVu Sans Mono 10
-    status_command i3status
+    swaybar_command waybar
+    mode hide
+    hidden_state hide
+    modifier $mod
 }
 
 focus_follows_mouse no
-default_border pixel 0
-hide_edge_borders vertical
-gaps inner 5
-gaps outer 2
 
-output * bg $HOME/Wallpapers/snoorlax.jpg fill
+exec swayidle -w \
+    timeout 300 'swaylock -f' \
+    timeout 600 'swaymsg "output * dpms off"' \
+        resume 'swaymsg "output * dpms on"' \
+    before-sleep 'swaylock -f'
 
 exec blueman-applet
 exec_always kanshi
 exec_always --no-startup-id python3 ~/.config/sway/scripts/active_window.py
+exec ~/.config/sway/scripts/battery-notify.sh

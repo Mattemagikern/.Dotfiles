@@ -65,9 +65,17 @@ battery(){
 cd() { builtin cd "$@" && ls ; }
 
 keyboard_svdvorak() {
-	setxkbmap se svdvorak -option ctrl:nocaps
+	swaymsg input type:keyboard xkb_layout se
+	swaymsg input type:keyboard xkb_variant svdvorak
+	swaymsg input type:keyboard xkb_options ctrl:nocaps
 }
 
 keyboard_normal() {
-	setxkbmap -layout se -variant nodeadkeys
+	swaymsg input type:keyboard xkb_layout se
+	swaymsg input type:keyboard xkb_variant nodeadkeys
+	swaymsg input type:keyboard xkb_options ctrl:nocaps
+}
+
+scsh() {
+	grim -g "$(slurp)" - | wl-copy
 }
