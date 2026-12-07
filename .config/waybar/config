@@ -1,0 +1,104 @@
+{
+    "ipc": true,
+    "layer": "top",
+    "position": "bottom",
+    "height": 26,
+    "spacing": 0,
+
+    "modules-left": ["custom/prompt", "sway/workspaces", "sway/mode"],
+    "modules-center": ["clock"],
+    "modules-right": ["network", "pulseaudio", "backlight", "cpu", "memory", "battery", "tray"],
+
+    "custom/prompt": {
+        "format": "<span color='#A3BE8C'>λ</span> <span color='#88C0D0'>m</span><span color='#4C566A'>@</span><span color='#81A1C1'>m-Latitude-5440</span>",
+        "tooltip": false
+    },
+
+    "sway/workspaces": {
+        "disable-scroll": true,
+        "all-outputs": false,
+        "format": "{icon}",
+        "format-icons": {
+            "1": "01", "2": "02", "3": "03", "4": "04", "5": "05",
+            "6": "06", "7": "07", "8": "08", "9": "09", "10": "10",
+            "default": "{name}"
+        }
+    },
+
+    "sway/mode": {
+        "format": "-- {} --"
+    },
+
+    "clock": {
+        "interval": 1,
+        "format": "{:%Y-%m-%d <span color='#4C566A'>//</span> %H:%M:%S}",
+        "tooltip-format": "{:%A %d %B %Y, week %V}"
+    },
+
+    "network": {
+        "interval": 2,
+        "format-wifi": "<span color='#4C566A'>\uf1eb net</span> ↓{bandwidthDownBits} ↑{bandwidthUpBits}",
+        "format-ethernet": "<span color='#4C566A'>\uf0e8 net</span> ↓{bandwidthDownBits} ↑{bandwidthUpBits}",
+        "format-linked": "<span color='#4C566A'>\uf0e8 net</span> no ip",
+        "format-disconnected": "\uf127 net down",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname}: {ipaddr}/{cidr}\ngw {gwaddr}",
+        "tooltip-format-ethernet": "{ifname}: {ipaddr}/{cidr}\ngw {gwaddr}",
+        "tooltip-format-disconnected": "disconnected"
+    },
+
+    "pulseaudio": {
+        "format": "<span color='#4C566A'>{icon} vol</span> {volume}%",
+        "format-muted": "\uf026 vol muted",
+        "format-bluetooth": "<span color='#4C566A'>\uf293 vol</span> {volume}%",
+        "format-icons": {
+            "headphone": "\uf025",
+            "default": ["\uf026", "\uf027", "\uf028"]
+        },
+        "on-click": "pavucontrol",
+        "on-click-right": "pactl set-sink-mute @DEFAULT_SINK@ toggle"
+    },
+
+    "backlight": {
+        "device": "intel_backlight",
+        "format": "<span color='#4C566A'>\uf185 bri</span> {percent}%"
+    },
+
+    "cpu": {
+        "interval": 2,
+        "format": "<span color='#4C566A'>\uf2db cpu</span> {icon0}{icon1}{icon2}{icon3}{icon4}{icon5}{icon6}{icon7}{icon8}{icon9}{icon10}{icon11} {usage}%",
+        "format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
+        "states": {
+            "warning": 60,
+            "critical": 85
+        }
+    },
+
+    "memory": {
+        "interval": 5,
+        "format": "<span color='#4C566A'>\uf1c0 mem</span> {percentage}%",
+        "tooltip-format": "{used:0.1f}G / {total:0.1f}G",
+        "states": {
+            "warning": 60,
+            "critical": 85
+        }
+    },
+
+    "battery": {
+        "bat": "BAT0",
+        "interval": 30,
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "<span color='#4C566A'>{icon} bat</span> {capacity}%",
+        "format-charging": "<span color='#4C566A'>\uf0e7 bat</span> {capacity}%+",
+        "format-plugged": "<span color='#4C566A'>\uf1e6 bat</span> {capacity}%",
+        "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
+        "tooltip-format": "{timeTo}"
+    },
+
+    "tray": {
+        "icon-size": 14,
+        "spacing": 8
+    }
+}

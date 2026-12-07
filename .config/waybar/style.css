@@ -1,0 +1,154 @@
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "JetBrains Mono", "FontAwesome", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background-color: #242933;
+    border-top: 1px solid #88C0D0;
+    color: #D8DEE9;
+}
+
+tooltip {
+    background-color: #242933;
+    border: 1px solid #88C0D0;
+}
+
+tooltip label {
+    color: #D8DEE9;
+}
+
+#custom-prompt {
+    padding: 0 12px;
+    background-color: #2E3440;
+    border-right: 1px solid #3B4252;
+}
+
+#workspaces {
+    padding: 0 4px;
+    border-right: 1px solid #3B4252;
+}
+
+#workspaces button {
+    padding: 0 6px;
+    margin: 0;
+    color: #4C566A;
+    background: transparent;
+}
+
+#workspaces button:hover {
+    color: #ECEFF4;
+    background: #2E3440;
+}
+
+#workspaces button.visible {
+    color: #81A1C1;
+}
+
+#workspaces button.focused {
+    color: #88C0D0;
+    background-color: #2E3440;
+    box-shadow: inset 0 -2px #88C0D0;
+}
+
+#workspaces button.urgent {
+    color: #BF616A;
+    box-shadow: inset 0 -2px #BF616A;
+}
+
+#mode {
+    padding: 0 10px;
+    background-color: #EBCB8B;
+    color: #242933;
+    font-weight: 800;
+}
+
+#clock {
+    padding: 0 12px;
+    color: #88C0D0;
+}
+
+#network,
+#pulseaudio,
+#backlight,
+#cpu,
+#memory,
+#battery,
+#tray {
+    padding: 0 10px;
+    border-left: 1px solid #3B4252;
+}
+
+#network {
+    color: #8FBCBB;
+}
+
+#network.disconnected {
+    color: #BF616A;
+}
+
+#pulseaudio {
+    color: #81A1C1;
+}
+
+#pulseaudio.muted {
+    color: #4C566A;
+}
+
+#backlight {
+    color: #EBCB8B;
+}
+
+#cpu,
+#memory {
+    color: #A3BE8C;
+}
+
+#cpu.warning,
+#memory.warning {
+    color: #EBCB8B;
+}
+
+#cpu.critical,
+#memory.critical {
+    color: #BF616A;
+}
+
+#battery {
+    color: #D8DEE9;
+}
+
+#battery.charging,
+#battery.plugged {
+    color: #A3BE8C;
+}
+
+#battery.warning:not(.charging) {
+    color: #EBCB8B;
+}
+
+@keyframes blink {
+    to {
+        background-color: #BF616A;
+        color: #242933;
+    }
+}
+
+#battery.critical:not(.charging) {
+    color: #BF616A;
+    animation-name: blink;
+    animation-duration: 0.8s;
+    animation-timing-function: steps(2);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+
+#tray > .needs-attention {
+    background-color: #BF616A;
+}
